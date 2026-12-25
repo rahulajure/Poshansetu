@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anganwadi Nutrition Tracker</title>
+<style>
+:root[data-theme="dark"]{--bg:#0F172A;--card:#18223B;--fill:#222E4D;--line:#2B3858;--text:#E8ECF7;--muted:#93A0BF;--accent:#6366F1;--soft:rgba(99,102,241,.2);--bar:#131D36}
+:root[data-theme="light"]{--bg:#EEF0FA;--card:#FFFFFF;--fill:#F3F4FC;--line:#E0E4F3;--text:#141A33;--muted:#5E6785;--accent:#4F46E5;--soft:rgba(79,70,229,.1);--bar:#FFFFFF}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 70px)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:21}
+h1,h2{margin:0 0 .8rem;letter-spacing:-.02em}
+h2{font-size:1.2rem}
+.muted{color:var(--muted)}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme-btn{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:14px;z-index:30;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:17px}
+
+/* Landing */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;text-align:center;padding:2rem}
+.hero h1{font-size:clamp(2.2rem,6.5vw,4.4rem);font-weight:700;max-width:13ch;line-height:1.05;margin:0}
+.hero p{max-width:44ch;color:var(--muted);margin:0;font-size:1.05rem}
+.legend{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:center}
+
+/* Buttons & inputs */
+.btn{display:inline-block;padding:.6rem 1.2rem;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font:inherit;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.big{padding:.95rem 2rem;font-size:1.05rem}
+.btn.sm{padding:.25rem .8rem;font-size:.82rem;font-weight:500}
+.btn.danger{color:#F87171}
+input,select{width:100%;padding:.7rem .9rem;border-radius:12px;border:1px solid transparent;background:var(--fill);color:var(--text);font:inherit}
+input:focus,select:focus{border-color:var(--accent);outline:3px solid var(--soft)}
+input.bad,select.bad{border-color:#EF4444}
+label{display:flex;flex-direction:column;gap:.35rem;font-size:.82rem;font-weight:500;color:var(--muted)}
+label.check{flex-direction:row;align-items:center;color:var(--text)}
+label.check input{width:auto}
+
+/* Top bar with pill tabs */
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;padding:.7rem 4.2rem .7rem 1.4rem;background:var(--bar);border-bottom:1px solid var(--line)}
+.topbar strong{font-size:1.1rem}
+.topbar strong::before{content:"🥣 "}
+nav{display:flex;gap:4px;background:var(--fill);padding:4px;border-radius:999px}
+nav button{display:flex;align-items:center;gap:.45rem;border:0;background:none;color:var(--muted);padding:.5rem 1rem;border-radius:999px;cursor:pointer;font:inherit;font-weight:600}
+nav button:hover{color:var(--text)}
+nav button.active{background:var(--accent);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:1.8rem 1.4rem 3rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:1.5rem;margin-bottom:1.2rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem;align-items:end}
+.actions{display:flex;gap:.5rem}
+.row{display:flex;flex-wrap:wrap;gap:.7rem;align-items:end;margin-bottom:.9rem}
+.row>input,.row>select{flex:1 1 220px;width:auto}
+.scroll{overflow-x:auto}
+
+/* Tables as separated rows */
+table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:.9rem}
+th{text-align:left;padding:.3rem .8rem;color:var(--muted);font-weight:600;font-size:.8rem;white-space:nowrap}
+td{text-align:left;padding:.75rem .8rem;background:var(--fill);white-space:nowrap}
+td:first-child{border-radius:12px 0 0 12px}td:last-child{border-radius:0 12px 12px 0}
+tr:hover td{background:var(--soft)}
+td.empty{text-align:center;color:var(--muted);padding:2rem;background:none;border-radius:12px}
+
+/* Status */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin-bottom:1.2rem}
+.stat{--c:var(--accent);background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));border-radius:20px;padding:1.1rem 1.2rem;color:var(--muted);font-weight:500}
+.stat:nth-child(2){--c:#16A34A}.stat:nth-child(3){--c:#D97706}.stat:nth-child(4){--c:#DC2626}
+.stat b{display:block;font-size:2.6rem;line-height:1.1;color:var(--c)}
+.badge{display:inline-block;padding:.22rem .8rem;border-radius:999px;font-size:.78rem;font-weight:700;color:#fff}
+.badge.NORMAL{background:#16A34A}.badge.MAM{background:#D97706}.badge.SAM{background:#DC2626}
+.sbar{display:flex;height:18px;border-radius:999px;overflow:hidden;background:var(--fill);margin-bottom:.9rem}
+.sbar i.NORMAL{background:#16A34A}.sbar i.MAM{background:#D97706}.sbar i.SAM{background:#DC2626}
+.banner{display:flex;gap:.9rem;align-items:center;margin:.4rem 0 1rem;padding:1rem 1.1rem;border-radius:16px;background:var(--fill);border-left:5px solid var(--accent)}
+.banner.NORMAL{border-left-color:#16A34A}.banner.MAM{border-left-color:#D97706}.banner.SAM{border-left-color:#DC2626}
+#bStatus{min-height:2.6rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:1rem}
+.modal .box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:1.5rem;max-width:380px;width:100%}
+.modal p{margin:0}.modal .actions{justify-content:flex-end;margin-top:1.1rem}
+#toasts{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:.5rem;z-index:50}
+.toast{padding:.75rem 1.1rem;border-radius:999px;background:#16A34A;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:340px}
+.toast.err{background:#DC2626}
+
+/* Registration form sections, live status panel, beneficiary cards */
+.sec{grid-column:1/-1;margin:.6rem 0 0;font-size:.95rem;color:var(--muted);font-weight:600}
+.spanel{grid-column:1/-1;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.8rem 1rem;border-radius:14px;background:var(--fill);border-left:5px solid var(--accent)}
+.spanel.NORMAL,.bcard.NORMAL{border-left-color:#16A34A}.spanel.MAM,.bcard.MAM{border-left-color:#D97706}.spanel.SAM,.bcard.SAM{border-left-color:#DC2626}
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.9rem}
+.bcard{background:var(--fill);border-radius:16px;padding:1rem;border-left:5px solid var(--line);display:flex;flex-direction:column;gap:.5rem}
+.bhead{display:flex;gap:.7rem;align-items:center}
+.av{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+.meta{color:var(--muted);font-size:.85rem}
+.bfoot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;align-items:center;margin-top:auto}
+
+@media (max-width:860px){
+  .topbar{padding-right:4rem}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:25;gap:0;border-radius:0;padding:.3rem .3rem calc(.3rem + env(safe-area-inset-bottom,0px));background:var(--bar);border-top:1px solid var(--line)}
+  nav button{flex:1;flex-direction:column;gap:.1rem;font-size:.68rem;text-align:center;border-radius:12px;padding:.45rem .2rem}
+  nav button.active{background:var(--soft);color:var(--accent)}
+  main{padding:1.2rem 1rem 7rem}
+  #toasts{bottom:88px}
+}
+@media print{
+  .theme-btn,nav,.noprint,.topbar,#toasts,.hero,body::before{display:none!important}
+  body{background:#fff;color:#000}
+  .card,.stat{border-color:#999;background:#fff;color:#000}
+  td{background:none}
+  .badge,.sbar i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  [data-view]:not([data-view="reports"]){display:none!important}
+  [data-view="reports"]{display:block!important}
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<button id="themeBtn" class="theme-btn" aria-label="Toggle light/dark theme">☀️</button>
+
+<!-- ============ LANDING ============ -->
+<section id="hero" class="hero">
+  <h1>ANGANWADI NUTRITION TRACKER</h1>
+  <p>Register mothers and children, record growth checkups, and catch malnutrition early. Works offline.</p>
+  <div class="legend"><span class="badge NORMAL">Normal</span><span class="badge MAM">MAM</span><span class="badge SAM">SAM</span></div>
+  <button id="enterBtn" class="btn primary big">Enter for Registration →</button>
+  <small id="modeLabel" class="muted"></small>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app" hidden>
+  <header class="topbar">
+    <strong>Anganwadi Nutrition Tracker</strong>
+    <nav id="nav">
+      <button data-tab="register" class="active"><span class="ic">📝</span><span>Register Beneficiary</span></button>
+      <button data-tab="tracker"><span class="ic">📈</span><span>Nutrition &amp; Growth Tracker</span></button>
+      <button data-tab="log"><span class="ic">🍽️</span><span>Daily Meal &amp; Supplement Log</span></button>
+      <button data-tab="reports"><span class="ic">📊</span><span>Reports &amp; Alerts</span></button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Register -->
+    <section data-view="register">
+      <div class="card">
+        <h2 id="formTitle">Register beneficiary</h2>
+        <form id="benForm" novalidate class="grid">
+          <input type="hidden" id="bId">
+          <h3 class="sec">Personal details</h3>
+          <label>Full name <input id="bName" required></label>
+          <label>Beneficiary ID (you can change it) <input id="bCode" placeholder="Auto-generated"></label>
+          <label>Date of birth <input type="date" id="bDob"></label>
+          <label>Age in months (if no date of birth) <input type="number" id="bAge" min="0" max="72"></label>
+          <label>Gender
+            <select id="bGender"><option>Female</option><option>Male</option><option>Other</option></select></label>
+          <label>Mother / guardian name <input id="bGuardian"></label>
+          <label>Contact number <input id="bPhone" inputmode="numeric" maxlength="10" placeholder="10 digits"></label>
+          <label>Registration date <input type="date" id="bReg"></label>
+          <h3 class="sec">Measurements and nutritional status</h3>
+          <label>Weight (kg) <input type="number" step="0.01" id="bW"></label>
+          <label>Height / length (cm) <input type="number" step="0.1" id="bH"></label>
+          <label>MUAC (cm) <input type="number" step="0.1" id="bM"></label>
+          <label>Hemoglobin (g/dL) <input type="number" step="0.1" id="bHb"></label>
+          <div class="spanel" id="bStatus"></div>
+          <div class="actions">
+            <button class="btn primary" type="submit" id="bSave">Save beneficiary</button>
+            <button class="btn" type="button" id="bCancel">Clear form</button>
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="row">
+          <input id="search" placeholder="Search name, ID, guardian or phone">
+          
+        </div>
+        <div id="benList" class="blist"></div>
+      </div>
+    </section>
+
+    <!-- Tracker -->
+    <section data-view="tracker" hidden>
+      <div class="card">
+        <h2>Record a checkup</h2>
+        <label>Beneficiary <select id="trkBen"></select></label>
+        <p id="trkInfo" class="muted"></p>
+        <div id="trkStatus" class="banner"></div>
+        <form id="chkForm" novalidate class="grid">
+          <label>Checkup date <input type="date" id="cDate"></label>
+          <label>Weight (kg) <input type="number" step="0.01" id="cW"></label>
+          <label>Height / length (cm) <input type="number" step="0.1" id="cH"></label>
+          <label>MUAC (cm) <input type="number" step="0.1" id="cM"></label>
+          <label>Hemoglobin (g/dL) <input type="number" step="0.1" id="cHb"></label>
+          <div class="actions"><button class="btn primary" type="submit">Save checkup</button></div>
+        </form>
+        <small class="muted">Status is an automatic screening aid (weight-for-age %, MUAC, hemoglobin, adult BMI). Confirm any alert clinically.</small>
+      </div>
+      <div class="card scroll"><table id="chkTable"></table></div>
+    </section>
+
+    <!-- Log -->
+    <section data-view="log" hidden>
+      <div class="card">
+        <h2>Supplement &amp; immunization log</h2>
+        <form id="logForm" novalidate class="grid">
+          <label>Beneficiary <select id="logBen"></select></label>
+          <label>Type
+            <select id="lType">
+              <option value="THR">Take-Home Ration (THR)</option>
+              <option value="HCM">Hot Cooked Meal (HCM)</option>
+              <option value="IFA">Iron-Folic Acid (IFA) tablets</option>
+              <option value="Vaccine">Vaccination milestone</option>
+            </select></label>
+          <label id="lDetailWrap">Detail <input id="lDetail" placeholder="Vaccine name, e.g. BCG, Measles-1"></label>
+          <label>Date <input type="date" id="lDate"></label>
+          <label class="check"><input type="checkbox" id="lDone" checked> Given / completed</label>
+          <div class="actions"><button class="btn primary" type="submit">Add entry</button></div>
+        </form>
+      </div>
+      <div class="card scroll"><table id="logTable"></table></div>
+    </section>
+
+    <!-- Reports -->
+    <section data-view="reports" hidden>
+      <div class="cards" id="stats"></div>
+      <div class="card"><h2>Nutritional status overview</h2><div id="statusBar"></div></div>
+      <div class="card">
+        <div class="row noprint">
+          <label>Report month <input type="month" id="repMonth"></label>
+          <button class="btn" id="csvBtn">Export CSV / Excel</button>
+          <button class="btn" id="printBtn">Print monthly report</button>
+          <button class="btn" id="jsonOut">Backup (JSON)</button>
+          <label class="btn" for="jsonIn">Restore (JSON)</label>
+          <input type="file" id="jsonIn" accept=".json" hidden>
+        </div>
+        <h2 id="repTitle">Alerts</h2>
+        <div class="scroll"><table id="alertTable"></table></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="confirmBox" class="modal" hidden><div class="box" role="dialog" aria-modal="true"><p id="confirmMsg"></p><div class="actions"><button class="btn" id="confirmNo">Cancel</button><button class="btn primary" id="confirmYes">Yes, continue</button></div></div></div>
+<div id="toasts" aria-live="polite"></div>
+<script>
+/* Anganwadi Nutrition Tracker - frontend logic (vanilla JS, no dependencies)
+ * Storage priority: Node/SQLite API (if served by server.js) -> IndexedDB -> localStorage.
+ * Works over file:// because it never uses modules or cross-origin requests there. */
+'use strict';
+
+const COLS = ['beneficiaries', 'checkups', 'logs'];
+const CAT = { Child: 'Child', Pregnant: 'Pregnant woman', Lactating: 'Lactating mother' };
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function askConfirm(msg) {
+  return new Promise(res => {
+    const m = $('#confirmBox'); $('#confirmMsg').textContent = msg; m.hidden = false;
+    const done = v => { m.hidden = true; res(v); };
+    $('#confirmYes').onclick = () => done(true); $('#confirmNo').onclick = () => done(false);
+  });
+}
+function toast(msg, err) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (err ? ' err' : '');
+  t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(() => t.remove(), err ? 5000 : 2800);
+}
+
+/* ---------------- Storage layer ---------------- */
+const Store = (() => {
+  let mode = 'ls', db = null;
+  const lsGet = c => JSON.parse(localStorage.getItem('aw_' + c) || '[]');
+  const lsSet = (c, v) => localStorage.setItem('aw_' + c, JSON.stringify(v));
+  const rq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const store = (c, m) => db.transaction(c, m).objectStore(c);
+  async function api(method, url, body) {
+    const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Server error ' + r.status);
+    return r.json();
+  }
+  return {
+    get mode() { return mode; },
+    async init() {
+      try {
+        db = await new Promise((res, rej) => {
+          const o = indexedDB.open('anganwadi', 1);
+          o.onupgradeneeded = () => COLS.forEach(c => o.result.createObjectStore(c, { keyPath: 'id' }));
+          o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); o.onblocked = () => rej(new Error('blocked'));
+        });
+        mode = 'idb';
+      } catch (e) { mode = 'ls'; }
+      return mode;
+    },
+    async all(c) {
+      if (mode === 'api') return api('GET', '/api/' + c);
+      if (mode === 'idb') return rq(store(c, 'readonly').getAll());
+      return lsGet(c);
+    },
+    async put(c, o) {
+      if (mode === 'api') return api('PUT', `/api/${c}/${o.id}`, o);
+      if (mode === 'idb') return rq(store(c, 'readwrite').put(o));
+      const a = lsGet(c), i = a.findIndex(x => x.id === o.id);
+      i >= 0 ? a[i] = o : a.push(o); lsSet(c, a);
+    },
+    async del(c, id) {
+      if (mode === 'api') return api('DELETE', `/api/${c}/${id}`);
+      if (mode === 'idb') return rq(store(c, 'readwrite').delete(id));
+      lsSet(c, lsGet(c).filter(x => x.id !== id));
+    },
+    async exportAll() { const o = {}; for (const c of COLS) o[c] = await this.all(c); return o; },
+    async importAll(data) {
+      if (mode === 'api') return api('POST', '/api/import', data);
+      for (const c of COLS) {
+        if (mode === 'idb') { await rq(store(c, 'readwrite').clear()); for (const o of data[c] || []) await rq(store(c, 'readwrite').put(o)); }
+        else lsSet(c, data[c] || []);
+      }
+    }
+  };
+})();
+
+/* ---------------- Nutrition classification ---------------- */
+// Approximate median weight-for-age (kg), boys/girls averaged, for % of median (Gomez-style) screening.
+const MEDIAN = [[0, 3.3], [6, 7.5], [12, 9.2], [24, 12], [36, 14.2], [48, 16.3], [60, 18.3], [72, 20.5]];
+function medianWeight(m) {
+  for (let i = 1; i < MEDIAN.length; i++) {
+    if (m <= MEDIAN[i][0]) { const [a, wa] = MEDIAN[i - 1], [b, wb] = MEDIAN[i]; return wa + (wb - wa) * (m - a) / (b - a); }
+  }
+  return MEDIAN[MEDIAN.length - 1][1];
+}
+function ageMonths(b, onDate) {
+  const d = new Date(onDate || today());
+  if (b.dob) { const x = new Date(b.dob); return Math.max(0, (d.getFullYear() - x.getFullYear()) * 12 + d.getMonth() - x.getMonth()); }
+  const r = new Date(b.regDate || today());
+  return Math.max(0, (+b.ageMonths || 0) + (d.getFullYear() - r.getFullYear()) * 12 + d.getMonth() - r.getMonth());
+}
+const isChild = b => (b.dob || b.ageMonths !== '' && b.ageMonths != null) ? ageMonths(b) <= 72 : false;
+const bmi = c => (+c.weight && +c.height) ? +(c.weight / Math.pow(c.height / 100, 2)).toFixed(1) : null;
+
+/** Returns { s: 'NORMAL'|'MAM'|'SAM', why: [reasons] } - the worst indicator wins. */
+function classify(b, c) {
+  let lvl = 0; const why = [];
+  const bump = (l, t) => { lvl = Math.max(lvl, l); why.push(t); };
+  const w = +c.weight, mu = +c.muac, hb = +c.hb;
+  if (isChild(b)) {
+    const m = ageMonths(b, c.date);
+    if (w && m <= 72) { const p = Math.round(w / medianWeight(m) * 100); p < 60 ? bump(2, `Weight ${p}% of median`) : p < 75 && bump(1, `Weight ${p}% of median`); }
+    if (mu && m >= 6) { mu < 11.5 ? bump(2, 'MUAC < 11.5 cm') : mu < 12.5 && bump(1, 'MUAC < 12.5 cm'); }
+    if (hb) { hb < 7 ? bump(2, 'Hb < 7 (severe anemia)') : hb < 11 && bump(1, 'Hb < 11 (anemia)'); }
+  } else {
+    if (mu) { mu < 21 ? bump(2, 'MUAC < 21 cm') : mu < 23 && bump(1, 'MUAC < 23 cm'); }
+    if (hb) { hb < 7 ? bump(2, 'Hb < 7 (severe anemia)') : hb < 11 && bump(1, 'Hb < 11 (anemia)'); }
+  }
+  return { s: ['NORMAL', 'MAM', 'SAM'][lvl], why };
+}
+const LABEL = { NORMAL: 'Normal', MAM: 'MAM', SAM: 'SAM' };
+const badge = s => `<span class="badge ${s}">${LABEL[s]}</span>`;
+
+/* ---------------- State & rendering ---------------- */
+const S = { ben: [], chk: [], log: [] };
+const benById = id => S.ben.find(b => b.id === id);
+
+async function refresh() {
+  try {
+    [S.ben, S.chk, S.log] = await Promise.all(COLS.map(c => Store.all(c)));
+    S.ben.sort((a, b) => a.code.localeCompare(b.code));
+    renderAll();
+  } catch (e) { toast('Could not load data: ' + e.message, true); }
+}
+
+function latestByBen(month) {
+  const out = {};
+  S.chk.filter(c => !month || c.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date)).forEach(c => (out[c.beneficiaryId] = c));
+  return out;
+}
+
+function renderAll() { renderBen(); renderSelects(); renderChk(); renderLog(); renderReports(); }
+
+function renderBen() {
+  const q = $('#search').value.toLowerCase(), last = latestByBen();
+  const rows = S.ben.filter(b => [b.name, b.code, b.guardian, b.phone].join(' ').toLowerCase().includes(q));
+  $('#benTable').innerHTML = '<tr><th>ID</th><th>Name</th><th>Age</th><th>Guardian</th><th>Phone</th><th>Status</th><th></th></tr>' +
+    (rows.map(b => {
+      const age = isChild(b) ? ageMonths(b) + ' mo' : (b.dob ? Math.floor(ageMonths(b) / 12) + ' yr' : '-');
+      const st = last[b.id] ? badge(classify(b, last[b.id]).s) : '<span class="muted">No checkup</span>';
+      return `<tr><td>${esc(b.code)}</td><td>${esc(b.name)}</td><td>${age}</td><td>${esc(b.guardian)}</td><td>${esc(b.phone)}</td><td>${st}</td>
+        <td><button class="btn sm" data-edit="${b.id}">Edit</button> <button class="btn sm danger" data-del="${b.id}">Delete</button></td></tr>`;
+    }).join('') || '<tr><td class="empty" colspan="7">No beneficiaries yet. Fill in the form above and save.</td></tr>');
+}
+
+function renderSelects() {
+  const opts = S.ben.map(b => `<option value="${b.id}">${esc(b.code)} - ${esc(b.name)}</option>`).join('') || '<option value="">Register a beneficiary first</option>';
+  ['#trkBen', '#logBen'].forEach(id => { const el = $(id), v = el.value; el.innerHTML = opts; if (v && benById(v)) el.value = v; });
+}
+
+function renderChk() {
+  const b = benById($('#trkBen').value);
+  $('#trkInfo').textContent = b && isChild(b) ? ageMonths(b) + ' months old' : '';
+  const rows = S.chk.filter(c => b && c.beneficiaryId === b.id).sort((x, y) => y.date.localeCompare(x.date));
+  const lt = rows[0], tr = lt && classify(b, lt);
+  $('#trkStatus').className = 'banner ' + (tr ? tr.s : '');
+  $('#trkStatus').innerHTML = tr ? `${badge(tr.s)}<div><b>${{ NORMAL: 'Normal growth', MAM: 'Moderate malnutrition (MAM)', SAM: 'Severe acute malnutrition (SAM)' }[tr.s]}</b><br><span class="muted">${esc(tr.why.join('; ') || 'All measurements in range')}. Checkup on ${lt.date}</span></div>` : '<span class="muted">No checkup yet. Record one below to see the nutritional status.</span>';
+  $('#chkTable').innerHTML = '<tr><th>Date</th><th>Weight</th><th>Height</th><th>BMI</th><th>MUAC</th><th>Hb</th><th>Status</th><th>Reason</th><th></th></tr>' +
+    (rows.map(c => { const r = classify(b, c); return `<tr><td>${c.date}</td><td>${c.weight || '-'}</td><td>${c.height || '-'}</td><td>${bmi(c) || '-'}</td><td>${c.muac || '-'}</td><td>${c.hb || '-'}</td><td>${badge(r.s)}</td><td>${esc(r.why.join('; ') || '-')}</td><td><button class="btn sm danger" data-delchk="${c.id}">Delete</button></td></tr>`; }).join('')
+      || '<tr><td class="empty" colspan="9">No checkups recorded for this beneficiary.</td></tr>');
+}
+
+function renderLog() {
+  const id = $('#logBen').value;
+  const rows = S.log.filter(l => l.beneficiaryId === id).sort((a, b) => b.date.localeCompare(a.date));
+  $('#logTable').innerHTML = '<tr><th>Date</th><th>Type</th><th>Detail</th><th>Done</th><th></th></tr>' +
+    (rows.map(l => `<tr><td>${l.date}</td><td>${l.type}</td><td>${esc(l.detail || '-')}</td><td><input type="checkbox" data-togl="${l.id}" ${l.done ? 'checked' : ''}></td><td><button class="btn sm danger" data-dellog="${l.id}">Delete</button></td></tr>`).join('')
+      || '<tr><td class="empty" colspan="5">No log entries for this beneficiary.</td></tr>');
+  $('#lDetailWrap').style.visibility = $('#lType').value === 'Vaccine' ? 'visible' : 'hidden';
+}
+
+function renderReports() {
+  const month = $('#repMonth').value, last = latestByBen(month);
+  const items = Object.entries(last).map(([id, c]) => ({ b: benById(id), c })).filter(x => x.b).map(x => ({ ...x, r: classify(x.b, x.c) }));
+  const n = k => items.filter(i => i.r.s === k).length, pct = items.length ? Math.round(n('NORMAL') / items.length * 100) : 0;
+  $('#repTitle').textContent = 'Beneficiary status' + (month ? ' - ' + month : '') + ' (SAM first)';
+  $('#stats').innerHTML = [['Total registered', S.ben.length, ''], ['Normal growth', pct + '%', ''], ['MAM cases', n('MAM'), ''], ['SAM high-risk alerts', n('SAM'), 'sam']]
+    .map(([l, v, c]) => `<div class="stat ${c}"><b>${v}</b>${l}</div>`).join('');
+  const tot = S.ben.length || 1, nc = Math.max(0, S.ben.length - items.length), ks = ['NORMAL', 'MAM', 'SAM'];
+  $('#statusBar').innerHTML = `<div class="sbar">${ks.map(k => `<i class="${k}" style="width:${n(k) / tot * 100}%"></i>`).join('')}</div><div class="legend">${ks.map(k => `<span>${badge(k)} ${n(k)}</span>`).join('')}<span class="muted">No checkup yet: ${nc}</span></div>`;
+  const rank = { SAM: 0, MAM: 1, NORMAL: 2 }, al = items.slice().sort((a, b) => rank[a.r.s] - rank[b.r.s]);
+  $('#alertTable').innerHTML = '<tr><th>ID</th><th>Name</th><th>Guardian / Phone</th><th>Checkup</th><th>Status</th><th>Reason</th></tr>' +
+    (al.map(i => `<tr><td>${esc(i.b.code)}</td><td>${esc(i.b.name)}</td><td>${esc(i.b.guardian)} ${esc(i.b.phone)}</td><td>${i.c.date}</td><td>${badge(i.r.s)}</td><td>${esc(i.r.why.join('; '))}</td></tr>`).join('')
+      || '<tr><td class="empty" colspan="6">No checkups recorded in this period.</td></tr>');
+}
+
+/* ---------------- Registration ---------------- */
+function nextCode() {
+  const max = S.ben.reduce((m, b) => Math.max(m, parseInt(b.code.replace(/\D/g, ''), 10) || 0), 0);
+  return 'AWC' + String(max + 1).padStart(4, '0');
+}
+function resetBenForm() {
+  $('#benForm').reset(); $('#bId').value = ''; $('#bCode').value = nextCode(); $('#bReg').value = today();
+  $('#formTitle').textContent = 'Register beneficiary'; $$('.bad').forEach(e => e.classList.remove('bad')); liveStatus();
+}
+function liveStatus() {
+  const el = $('#bStatus');
+  const m = { date: $('#bReg').value || today(), weight: $('#bW').value, height: $('#bH').value, muac: $('#bM').value, hb: $('#bHb').value };
+  if (!m.weight && !m.muac && !m.hb) { el.className = 'spanel'; el.innerHTML = '<span class="muted">Nutritional status appears here once you enter measurements.</span>'; return; }
+  const r = classify({ dob: $('#bDob').value, ageMonths: $('#bAge').value, regDate: $('#bReg').value }, m);
+  el.className = 'spanel ' + r.s; el.innerHTML = badge(r.s) + ' <span>' + esc(r.why.join('; ') || 'All entered measurements are in the normal range') + '</span>';
+}
+/* Beneficiary list as status cards (replaces the earlier table version above) */
+function renderBen() {
+  const q = $('#search').value.toLowerCase(), last = latestByBen();
+  const rows = S.ben.filter(b => [b.name, b.code, b.guardian, b.phone].join(' ').toLowerCase().includes(q));
+  $('#benList').innerHTML = rows.map(b => {
+    const age = isChild(b) ? ageMonths(b) + ' months' : (b.dob ? Math.floor(ageMonths(b) / 12) + ' years' : '');
+    const r = last[b.id] ? classify(b, last[b.id]) : null;
+    return `<div class="bcard ${r ? r.s : ''}"><div class="bhead"><div class="av">${esc((b.name.trim()[0] || '?').toUpperCase())}</div><div><b>${esc(b.name)}</b><div class="meta">${esc(b.code)}${age ? ', ' + age : ''}</div></div></div>
+      <div class="meta">${esc(b.guardian) || 'No guardian listed'}, ${esc(b.phone)}</div>
+      <div class="bfoot"><div>${r ? badge(r.s) + ' <span class="meta">' + esc(r.why.join('; ')) + '</span>' : '<span class="meta">No checkup yet</span>'}</div>
+      <div><button class="btn sm" data-edit="${b.id}">Edit</button> <button class="btn sm danger" data-del="${b.id}">Delete</button></div></div></div>`;
+  }).join('') || '<p class="muted">No beneficiaries yet. Fill in the form above and save.</p>';
+}
+function validateBen() {
+  $$('.bad').forEach(e => e.classList.remove('bad'));
+  const errs = [], mark = (id, m) => { $(id).classList.add('bad'); errs.push(m); };
+  if ($('#bName').value.trim().length < 2) mark('#bName', 'Enter the full name.');
+  if (!/^\d{10}$/.test($('#bPhone').value.trim())) mark('#bPhone', 'Contact number must be 10 digits.');
+  if (!$('#bReg').value) mark('#bReg', 'Choose the registration date.');
+  {
+    if (!$('#bDob').value && $('#bAge').value === '') mark('#bDob', 'Enter date of birth or age in months.');
+    if ($('#bDob').value && $('#bDob').value > today()) mark('#bDob', 'Date of birth cannot be in the future.');
+    if ($('#bAge').value !== '' && ($('#bAge').value < 0 || $('#bAge').value > 72)) mark('#bAge', 'Age must be 0-72 months.');
+  }
+  const code = $('#bCode').value.trim();
+  if (!code) mark('#bCode', 'Enter a beneficiary ID.');
+  else if (S.ben.some(b => b.code.toLowerCase() === code.toLowerCase() && b.id !== $('#bId').value)) mark('#bCode', 'This ID is already used. Choose another.');
+  const rv = (i, lo, hi, t) => { const v = $(i).value; if (v !== '' && (+v < lo || +v > hi)) mark(i, t); };
+  rv('#bW', 0.5, 150, 'Weight looks wrong. Please re-check.'); rv('#bH', 30, 220, 'Height looks wrong. Please re-check.');
+  rv('#bM', 5, 50, 'MUAC looks wrong. Please re-check.'); rv('#bHb', 2, 20, 'Hemoglobin looks wrong. Please re-check.');
+  return errs;
+}
+
+/* ---------------- CSV / backup helpers ---------------- */
+const csvCell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+async function download(name, text, type) {
+  const d = await (window.claude ? claude.use('downloads') : null);
+  if (!d) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return true;
+  }
+  try { await d.save({ filename: name, data: new Blob([text], { type }) }); return true; }
+  catch (e) { if (e && e.code === 'declined') return false; throw new Error('Could not save the file.'); }
+}
+function exportCSV() {
+  const last = latestByBen();
+  const head = ['ID', 'Name', 'Gender', 'DOB', 'Guardian', 'Phone', 'Registered', 'Last checkup', 'Weight', 'Height', 'MUAC', 'Hb', 'Status'];
+  const rows = S.ben.map(b => { const c = last[b.id] || {}; return [b.code, b.name, b.gender, b.dob, b.guardian, b.phone, b.regDate, c.date, c.weight, c.height, c.muac, c.hb, c.date ? LABEL[classify(b, c).s] : '']; });
+  // BOM makes Excel read UTF-8 correctly
+  return download(`anganwadi-report-${today()}.csv`, '\ufeff' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+
+/* ---------------- Events ---------------- */
+const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message || 'Something went wrong', true); } };
+
+function showTab(t) {
+  $$('#nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  $$('[data-view]').forEach(v => v.hidden = v.dataset.view !== t);
+}
+
+function init() {
+  const theme = (() => { try { return localStorage.getItem('aw_theme'); } catch (e) { return null; } })() || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  const setTheme = t => { document.documentElement.dataset.theme = t; $('#themeBtn').textContent = t === 'dark' ? '☀️' : '🌙'; try { localStorage.setItem('aw_theme', t); } catch (e) { /* ignore */ } };
+  setTheme(theme);
+  $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  $('#enterBtn').onclick = () => { $('#hero').hidden = true; $('#app').hidden = false; window.scrollTo(0, 0); };
+  $('#nav').onclick = e => { const t = e.target.closest('button'); if (t) { showTab(t.dataset.tab); window.scrollTo(0, 0); } };
+
+  $('#search').oninput = renderBen;
+  $('#bCancel').onclick = resetBenForm;
+  ['#bDob', '#bAge', '#bReg', '#bW', '#bH', '#bM', '#bHb'].forEach(i => $(i).addEventListener('input', liveStatus));
+
+  $('#benForm').onsubmit = guard(async e => {
+    e.preventDefault();
+    const errs = validateBen();
+    if (errs.length) return toast(errs[0], true);
+    const id = $('#bId').value || uid();
+    await Store.put('beneficiaries', {
+      id, code: $('#bCode').value.trim(), name: $('#bName').value.trim(), dob: $('#bDob').value,
+      ageMonths: $('#bAge').value, gender: $('#bGender').value, guardian: $('#bGuardian').value.trim(), phone: $('#bPhone').value.trim(),
+      regDate: $('#bReg').value
+    });
+    const isNew = !$('#bId').value, m = { weight: $('#bW').value, height: $('#bH').value, muac: $('#bM').value, hb: $('#bHb').value };
+    if (isNew && (m.weight || m.height || m.muac || m.hb)) await Store.put('checkups', { id: uid(), beneficiaryId: id, date: $('#bReg').value, ...m });
+    toast(isNew ? 'Beneficiary saved' : 'Beneficiary updated');
+    await refresh(); resetBenForm();
+  });
+
+  $('#benList').onclick = guard(async e => {
+    const ed = e.target.dataset.edit, dl = e.target.dataset.del;
+    if (ed) {
+      const b = benById(ed);
+      $('#bId').value = b.id; $('#bCode').value = b.code; $('#bName').value = b.name; $('#bDob').value = b.dob || '';
+      $('#bAge').value = b.ageMonths || ''; $('#bGender').value = b.gender; $('#bGuardian').value = b.guardian || ''; $('#bPhone').value = b.phone;
+      $('#bReg').value = b.regDate; $('#formTitle').textContent = 'Edit beneficiary ' + b.code; window.scrollTo(0, 0);
+    }
+    if (dl && await askConfirm('Delete this beneficiary and all their checkups and log entries?')) {
+      for (const c of S.chk.filter(x => x.beneficiaryId === dl)) await Store.del('checkups', c.id);
+      for (const l of S.log.filter(x => x.beneficiaryId === dl)) await Store.del('logs', l.id);
+      await Store.del('beneficiaries', dl); toast('Beneficiary deleted'); await refresh();
+    }
+  });
+
+  $('#trkBen').onchange = renderChk;
+  $('#chkForm').onsubmit = guard(async e => {
+    e.preventDefault();
+    const b = benById($('#trkBen').value);
+    if (!b) return toast('Register a beneficiary first.', true);
+    const c = { id: uid(), beneficiaryId: b.id, date: $('#cDate').value, weight: $('#cW').value, height: $('#cH').value, muac: $('#cM').value, hb: $('#cHb').value };
+    if (!c.date) return toast('Choose the checkup date.', true);
+    if (!c.weight && !c.height && !c.muac && !c.hb) return toast('Enter at least one measurement.', true);
+    if ((c.weight && (c.weight <= 0 || c.weight > 150)) || (c.height && (c.height < 30 || c.height > 220)) || (c.muac && (c.muac < 5 || c.muac > 50)) || (c.hb && (c.hb < 2 || c.hb > 20)))
+      return toast('One of the values is outside a realistic range. Please re-check.', true);
+    await Store.put('checkups', c);
+    const r = classify(b, c); toast(`Checkup saved: ${LABEL[r.s]}`, r.s === 'SAM');
+    $('#chkForm').reset(); $('#cDate').value = today(); await refresh();
+  });
+  $('#chkTable').onclick = guard(async e => {
+    if (e.target.dataset.delchk && await askConfirm('Delete this checkup?')) { await Store.del('checkups', e.target.dataset.delchk); toast('Checkup deleted'); await refresh(); }
+  });
+
+  $('#logBen').onchange = $('#lType').onchange = renderLog;
+  $('#logForm').onsubmit = guard(async e => {
+    e.preventDefault();
+    const id = $('#logBen').value, type = $('#lType').value, detail = $('#lDetail').value.trim();
+    if (!id) return toast('Register a beneficiary first.', true);
+    if (!$('#lDate').value) return toast('Choose the date.', true);
+    if (type === 'Vaccine' && !detail) return toast('Enter the vaccine name.', true);
+    await Store.put('logs', { id: uid(), beneficiaryId: id, type, detail, date: $('#lDate').value, done: $('#lDone').checked });
+    toast('Entry added'); $('#lDetail').value = ''; await refresh();
+  });
+  $('#logTable').onclick = guard(async e => {
+    if (e.target.dataset.dellog) { await Store.del('logs', e.target.dataset.dellog); toast('Entry deleted'); await refresh(); }
+  });
+  $('#logTable').onchange = guard(async e => {
+    const l = S.log.find(x => x.id === e.target.dataset.togl);
+    if (l) { l.done = e.target.checked; await Store.put('logs', l); toast('Status updated'); }
+  });
+
+  $('#repMonth').onchange = renderReports;
+  $('#csvBtn').onclick = guard(async () => { if (await exportCSV()) toast('CSV saved'); });
+  $('#printBtn').onclick = () => window.print();
+  $('#jsonOut').onclick = guard(async () => { if (await download(`anganwadi-backup-${today()}.json`, JSON.stringify(await Store.exportAll(), null, 2), 'application/json')) toast('Backup saved'); });
+  $('#jsonIn').onchange = guard(async e => {
+    const f = e.target.files[0]; if (!f) return;
+    let data; try { data = JSON.parse(await f.text()); } catch (x) { return toast('That file is not valid JSON.', true); }
+    if (!COLS.some(c => Array.isArray(data[c]))) return toast('This does not look like an Anganwadi backup.', true);
+    if (!(await askConfirm('Restoring replaces all current data. Continue?'))) { e.target.value = ''; return; }
+    await Store.importAll(data); toast('Backup restored'); await refresh(); e.target.value = '';
+  });
+}
+
+(async function boot() {
+  init();
+  const mode = await Store.init();
+  $('#modeLabel').textContent = { idb: 'Storage: this browser (IndexedDB, offline-ready)', ls: 'Storage: this browser (localStorage fallback)' }[mode];
+  $('#cDate').value = $('#lDate').value = today();
+  await refresh(); resetBenForm();
+})();
+</script>
+</body>
+</html>
